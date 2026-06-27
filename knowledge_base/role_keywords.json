@@ -1,0 +1,106 @@
+{
+  "roles": {
+    "Machine Learning Engineer": {
+      "keywords": [
+        "Python", "scikit-learn", "PyTorch", "TensorFlow", "XGBoost", "LightGBM",
+        "model training", "model evaluation", "hyperparameter tuning", "feature engineering",
+        "model deployment", "REST API", "FastAPI", "Flask", "Docker", "MLflow",
+        "data preprocessing", "pandas", "NumPy", "ONNX", "model serving",
+        "cross-validation", "A/B testing", "Jupyter", "GPU training", "CUDA"
+      ],
+      "jd_signals": [
+        "machine learning", "ml engineer", "model training", "model deployment",
+        "deep learning", "neural network", "pytorch", "tensorflow", "scikit-learn",
+        "ml pipeline", "feature engineering", "model serving"
+      ],
+      "guidance": [
+        "Highlight model training and deployment experience prominently.",
+        "Mention specific ML frameworks used: PyTorch, TensorFlow, scikit-learn.",
+        "Include evaluation metrics in project bullets: accuracy, F1, AUC-ROC.",
+        "Show the full ML lifecycle: data prep → training → evaluation → deployment.",
+        "Mention tools like MLflow, Docker, or FastAPI for model serving if used."
+      ]
+    },
+    "AI / GenAI Engineer": {
+      "keywords": [
+        "LangChain", "LlamaIndex", "RAG", "FAISS", "Pinecone", "Chroma",
+        "LLM", "GPT", "Gemini", "Claude", "prompt engineering", "vector database",
+        "embeddings", "semantic search", "fine-tuning", "LoRA", "PEFT",
+        "OpenAI API", "Gemini API", "HuggingFace", "Transformers",
+        "retrieval augmented generation", "agentic AI", "function calling",
+        "LangGraph", "CrewAI", "multi-agent"
+      ],
+      "jd_signals": [
+        "generative ai", "genai", "llm", "large language model", "langchain",
+        "rag", "retrieval augmented", "prompt engineering", "vector store",
+        "embeddings", "openai", "gemini", "fine-tuning", "llama", "mistral",
+        "agentic", "ai agent", "chatbot", "conversational ai"
+      ],
+      "guidance": [
+        "Emphasize RAG pipelines, vector databases, and LLM integration work.",
+        "Mention the specific LLM APIs or models used: GPT-4, Gemini, Claude.",
+        "Show prompt engineering experience: structured prompts, few-shot examples.",
+        "Include any fine-tuning work: LoRA, PEFT, dataset preparation.",
+        "Highlight multi-agent or agentic system experience if relevant."
+      ]
+    },
+    "Data Analyst": {
+      "keywords": [
+        "SQL", "Python", "pandas", "Excel", "Power BI", "Tableau", "Looker",
+        "data visualization", "data cleaning", "EDA", "exploratory data analysis",
+        "statistical analysis", "A/B testing", "business intelligence", "BI",
+        "Google Analytics", "data pipeline", "ETL", "Matplotlib", "Seaborn",
+        "pivot tables", "DAX", "data storytelling", "reporting", "KPI"
+      ],
+      "jd_signals": [
+        "data analyst", "business analyst", "data analysis", "sql", "power bi",
+        "tableau", "excel", "reporting", "dashboard", "etl", "business intelligence",
+        "kpi", "data visualization", "analytics", "insight"
+      ],
+      "guidance": [
+        "Emphasize SQL queries, data cleaning, and dashboard creation in bullets.",
+        "Mention specific tools: Power BI, Tableau, Google Sheets, Looker.",
+        "Include business impact in bullets: 'Reduced reporting time by 40%'.",
+        "Highlight EDA and statistical analysis skills.",
+        "Show stakeholder communication and data storytelling ability."
+      ]
+    },
+    "Backend Developer": {
+      "keywords": [
+        "Python", "FastAPI", "Django", "Flask", "Node.js", "Express",
+        "REST API", "GraphQL", "PostgreSQL", "MySQL", "MongoDB", "Redis",
+        "Docker", "Kubernetes", "AWS", "GCP", "Azure", "CI/CD",
+        "authentication", "JWT", "OAuth", "microservices", "message queue",
+        "RabbitMQ", "Kafka", "Git", "Linux", "Nginx", "API design",
+        "database design", "ORM", "SQLAlchemy"
+      ],
+      "jd_signals": [
+        "backend", "backend developer", "api development", "rest api", "fastapi",
+        "django", "flask", "node.js", "microservices", "database", "postgresql",
+        "docker", "kubernetes", "server-side", "backend engineer", "software engineer"
+      ],
+      "guidance": [
+        "Highlight REST API design, database work, and deployment pipelines.",
+        "Mention specific databases used: PostgreSQL, MongoDB, Redis.",
+        "Include authentication/security experience: JWT, OAuth, HTTPS.",
+        "Show CI/CD and DevOps exposure: Docker, GitHub Actions, AWS.",
+        "Include scalability details: 'Handled 10K requests/day', 'reduced DB queries by 50%'."
+      ]
+    },
+    "General / Unknown": {
+      "keywords": [
+        "Python", "communication", "problem solving", "teamwork", "Git",
+        "project management", "agile", "documentation", "leadership",
+        "analytical thinking", "collaboration"
+      ],
+      "jd_signals": [],
+      "guidance": [
+        "Use strong action verbs for every bullet point.",
+        "Include specific tools and technologies in each project bullet.",
+        "Quantify results wherever possible.",
+        "Tailor your skills section to match the job description keywords.",
+        "Write a focused 2-3 line summary that matches the target role."
+      ]
+    }
+  }
+}

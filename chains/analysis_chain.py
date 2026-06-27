@@ -28,6 +28,13 @@ You are an expert HR consultant and ATS (Applicant Tracking System) specialist w
 
 Your task is to analyze the candidate's resume against the job description and retrieved context.
 
+## Detected Target Role:
+{target_role}
+
+## Resume Writing Guidance (from knowledge base):
+Use this guidance to make your suggestions more specific and actionable:
+{kb_guidance}
+
 ## Job Description Context (from RAG retrieval):
 {jd_context}
 
@@ -46,7 +53,8 @@ Evaluate across these dimensions:
 3. **Missing Skills**: Important JD requirements NOT found in resume
 4. **Strengths**: What the candidate does well relative to this role
 5. **Weaknesses**: Areas where the candidate falls short for this role
-6. **Suggestions**: Specific, actionable improvements the candidate should make
+6. **Suggestions**: Specific, actionable improvements the candidate should make.
+   Use the Resume Writing Guidance above to make suggestions concrete and useful.
 
 Return ONLY this JSON (no code fences, no explanation):
 {{
@@ -61,7 +69,8 @@ Return ONLY this JSON (no code fences, no explanation):
 
 ANALYSIS_PROMPT = PromptTemplate(
     template=ANALYSIS_PROMPT_TEMPLATE,
-    input_variables=["jd_context", "job_description", "resume_text"],
+    # Added kb_guidance and target_role as new input variables
+    input_variables=["jd_context", "job_description", "resume_text", "kb_guidance", "target_role"],
 )
 
 

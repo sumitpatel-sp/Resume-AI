@@ -23,7 +23,6 @@ from config import (
     TOP_K_RETRIEVAL,
     API_HOST, API_PORT,
 )
-from utils.pdf_generator import generate_resume_pdf
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -200,7 +199,7 @@ def api_analyze(
             "top_k": top_k,
         },
         files={"resume_file": (filename, file_bytes, "application/octet-stream")},
-        timeout=120,
+        timeout=300,  # 5 min — first request downloads the embedding model (~130MB)
     )
     if response.status_code != 200:
         detail = response.json().get("detail", response.text)
@@ -212,23 +211,21 @@ def api_optimize(
     file_bytes: bytes,
     filename: str,
     job_description: str,
-    instructions: str,
     provider: str,
     api_key: str,
     top_k: int,
 ) -> Dict[str, Any]:
-    """POST /optimize — returns optimized resume text."""
+    """POST /optimize — returns structured optimization dict."""
     response = requests.post(
         f"{API_BASE_URL}/optimize",
         data={
             "job_description": job_description,
-            "instructions": instructions,
             "provider": provider,
             "api_key": api_key,
             "top_k": top_k,
         },
         files={"resume_file": (filename, file_bytes, "application/octet-stream")},
-        timeout=120,
+        timeout=180,  # slightly longer — LLM generates more structured output now
     )
     if response.status_code != 200:
         detail = response.json().get("detail", response.text)
@@ -255,7 +252,7 @@ def api_chat(
             "api_key": api_key,
             "top_k": top_k,
         },
-        timeout=120,
+        timeout=180,
     )
     if response.status_code != 200:
         detail = response.json().get("detail", response.text)
@@ -370,8 +367,7 @@ def render_sidebar() -> Dict[str, Any]:
             4. **Paste the job description**
             5. Click **Analyze Resume** → score + gap analysis
             6. Go to **Optimize** tab → rewrite resume
-            7. **Download** as PDF
-            8. Go to **Chat** tab → ask follow-up questions
+            7. Go to **Chat** tab → ask follow-up questions
             """)
 
         st.divider()
@@ -416,6 +412,50 @@ def render_list_items(items: list, item_class: str = "suggestion-item"):
         st.markdown("<span style='color:#A0A0C0;font-size:0.85rem;'>None identified</span>", unsafe_allow_html=True)
         return
     st.markdown("".join(f'<div class="{item_class}">• {item}</div>' for item in items), unsafe_allow_html=True)
+
+
+def render_kb_guidance(result: Dict[str, Any]):
+    """
+    Show the knowledge-base guidance panel:
+      - Detected target role (badge)
+      - Retrieved resume writing tips used for this analysis
+      - Role-specific keywords to add
+
+    This is shown as a collapsible expander so it doesn't clutter the main results.
+    """
+    target_role = result.get("target_role", "")
+    guidance    = result.get("retrieved_guidance", [])
+
+    # Don't show the section at all if backend didn't return anything
+    if not target_role and not guidance:
+        return
+
+    with st.expander(f"🧠 Role Guidance Used  —  Detected Role: {target_role or 'Unknown'}", expanded=False):
+        # Row 1: detected role badge
+        if target_role:
+            st.markdown(
+                f"<div style='margin-bottom:0.8rem;'>"
+                f"<span style='background:rgba(108,99,255,0.15);border:1px solid rgba(108,99,255,0.4);"
+                f"color:#8B85FF;padding:0.3rem 1rem;border-radius:20px;font-size:0.85rem;"
+                f"font-weight:600;'>Detected Role: {target_role}</span></div>",
+                unsafe_allow_html=True,
+            )
+
+        # Row 2: guidance tips list
+        if guidance:
+            st.markdown(
+                "<div style='color:#A0A0C0;font-size:0.8rem;font-weight:600;"
+                "text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem;'>"
+                "Resume Tips Applied</div>",
+                unsafe_allow_html=True,
+            )
+            for tip in guidance:
+                st.markdown(
+                    f"<div style='background:rgba(108,99,255,0.06);border-left:3px solid #6C63FF;"
+                    f"padding:0.5rem 1rem;border-radius:0 8px 8px 0;margin-bottom:0.4rem;"
+                    f"font-size:0.86rem;'>{tip}</div>",
+                    unsafe_allow_html=True,
+                )
 
 
 def render_analysis_results(result: Dict[str, Any]):
@@ -596,39 +636,22 @@ def main():
 
         if "analysis_result" in st.session_state:
             render_analysis_results(st.session_state["analysis_result"])
+            # Show KB guidance panel below the main results
+            render_kb_guidance(st.session_state["analysis_result"])
 
     # ══════════════════════════════════════════════════════════════════════════
-    # TAB 2 — OPTIMIZE
+    # TAB 2 — OPTIMIZE (Resume Optimization)
     # ══════════════════════════════════════════════════════════════════════════
     with tab_optimize:
         st.markdown("### ✨ Resume Optimization")
         st.markdown(
             "<p style='color:#A0A0C0;font-size:0.9rem;'>"
-            "AI rewrites your resume via the FastAPI backend with ATS-friendly formatting."
+            "AI analyzes your resume and generates structured improvements — "
+            "rewritten bullets, keyword suggestions, a better summary, and a full optimized version."
             "</p>", unsafe_allow_html=True,
         )
 
-        st.markdown("**Quick presets:**")
-        p1, p2, p3, p4 = st.columns(4)
-        with p1:
-            if st.button("📈 ATS-Friendly",     key="preset_ats"):     st.session_state["opt_instructions"] = "Make the resume fully ATS-friendly with clean formatting and relevant keywords."
-        with p2:
-            if st.button("🎯 Tailor for Job",   key="preset_tailor"):  st.session_state["opt_instructions"] = "Tailor this resume specifically for the job description. Emphasize matching experience."
-        with p3:
-            if st.button("💪 Stronger Bullets", key="preset_bullets"): st.session_state["opt_instructions"] = "Improve all bullet points with strong action verbs and quantified achievements."
-        with p4:
-            if st.button("🔑 Add Keywords",     key="preset_keywords"):st.session_state["opt_instructions"] = "Add missing keywords from the job description naturally without changing facts."
-
-        user_instructions = st.text_area(
-            "Instructions",
-            value=st.session_state.get("opt_instructions", ""),
-            height=100,
-            placeholder="e.g., 'Make it ATS-friendly', 'Improve bullet points'...",
-            label_visibility="collapsed",
-            key="opt_instructions_input",
-        )
-
-        if st.button("✨ Optimize Resume", use_container_width=True, key="btn_optimize"):
+        if st.button("✨ Optimize My Resume", use_container_width=True, key="btn_optimize"):
             errors = []
             if "resume_file_bytes" not in st.session_state: errors.append("Upload your resume above")
             if not jd_text or not jd_text.strip():           errors.append("Paste the job description above")
@@ -637,19 +660,17 @@ def main():
                 st.stop()
 
             try:
-                with st.spinner("✨ Sending to FastAPI → rewriting resume..."):
+                with st.spinner("✨ Sending to FastAPI → generating optimization..."):
                     result = api_optimize(
                         file_bytes      = st.session_state["resume_file_bytes"],
                         filename        = st.session_state["resume_filename"],
                         job_description = jd_text,
-                        instructions    = user_instructions.strip() or "Make ATS-friendly.",
                         provider        = provider,
                         api_key         = api_key,
                         top_k           = top_k,
                     )
-                st.session_state["optimized_resume"]  = result["optimized_resume"]
-                st.session_state["optimize_meta"]     = result
-                st.success("✅ Resume optimized!")
+                st.session_state["optimization_result"] = result
+                st.success("✅ Optimization complete!")
 
             except Exception as e:
                 st.error(f"❌ Optimization failed: {str(e)}")
@@ -657,48 +678,119 @@ def main():
                     import traceback; st.code(traceback.format_exc())
                 st.stop()
 
-        if "optimized_resume" in st.session_state:
-            optimized = st.session_state["optimized_resume"]
-            meta      = st.session_state.get("optimize_meta", {})
+        # ── Display results if available ──
+        if "optimization_result" in st.session_state:
+            opt = st.session_state["optimization_result"]
+
+            if opt.get("provider_used"):
+                st.caption(f"🤖 Optimized by **{opt['provider_used']}** · `{opt.get('model_used', '')}`")
+
+            # Show KB guidance panel right after the provider caption
+            render_kb_guidance(opt)
 
             st.divider()
-            st.markdown("### 📝 Your Optimized Resume")
-            if meta.get("provider_used"):
-                st.caption(f"🤖 Optimized by **{meta['provider_used']}** · `{meta.get('model_used', '')}`")
 
-            col_edit, col_actions = st.columns([3, 1])
+            # ── Section 1: Rewritten Project Bullets ──────────────────────────
+            st.markdown("#### 📝 Rewritten Project Bullets")
+            st.markdown(
+                "<p style='color:#A0A0C0;font-size:0.85rem;'>Same facts — improved wording, stronger verbs, better ATS alignment.</p>",
+                unsafe_allow_html=True,
+            )
 
-            with col_edit:
-                edited_resume = st.text_area(
-                    "Optimized Resume (editable)",
-                    value=optimized, height=600, key="optimized_text_area",
+            bullets = opt.get("rewritten_bullets", [])
+            if bullets:
+                for i, b in enumerate(bullets, 1):
+                    original  = b.get("original", "").strip()
+                    optimized = b.get("optimized", "").strip()
+                    if not original and not optimized:
+                        continue
+                    with st.expander(f"Bullet {i}: {original[:80]}{'...' if len(original) > 80 else ''}", expanded=(i <= 3)):
+                        col_orig, col_opt = st.columns(2)
+                        with col_orig:
+                            st.markdown("**🔴 Original**")
+                            st.markdown(
+                                f"<div style='background:rgba(255,101,132,0.08);border-left:3px solid #FF6584;"
+                                f"padding:0.6rem 1rem;border-radius:0 8px 8px 0;font-size:0.88rem;'>{original}</div>",
+                                unsafe_allow_html=True,
+                            )
+                        with col_opt:
+                            st.markdown("**🟢 Optimized**")
+                            st.markdown(
+                                f"<div style='background:rgba(0,212,170,0.08);border-left:3px solid #00D4AA;"
+                                f"padding:0.6rem 1rem;border-radius:0 8px 8px 0;font-size:0.88rem;'>{optimized}</div>",
+                                unsafe_allow_html=True,
+                            )
+            else:
+                st.info("No bullet points were extracted. The LLM may not have found clear bullet lines in your resume.")
+
+            st.divider()
+
+            # ── Section 2: Keyword Suggestions ────────────────────────────────
+            st.markdown("#### 🔑 Keywords to Emphasize in Your Resume")
+            st.markdown(
+                "<p style='color:#A0A0C0;font-size:0.85rem;'>These keywords appear in the job description "
+                "and should be reflected in your resume (where truthful and relevant).</p>",
+                unsafe_allow_html=True,
+            )
+
+            keywords = opt.get("keyword_suggestions", [])
+            if keywords:
+                # Display keywords as colored tags
+                tags_html = "".join(
+                    f'<span style="background:rgba(108,99,255,0.15);border:1px solid rgba(108,99,255,0.4);'
+                    f'color:#8B85FF;padding:0.3rem 0.8rem;border-radius:20px;font-size:0.82rem;'
+                    f'font-weight:500;display:inline-block;margin:0.2rem;">{kw}</span>'
+                    for kw in keywords
                 )
+                st.markdown(f'<div style="display:flex;flex-wrap:wrap;gap:0.2rem;">{tags_html}</div>', unsafe_allow_html=True)
+            else:
+                st.info("No keyword suggestions generated.")
 
-            with col_actions:
-                st.markdown("**📥 Download**")
-                try:
-                    pdf_bytes = generate_resume_pdf(edited_resume)
-                    st.download_button("⬇️ Download as PDF", pdf_bytes, "optimized_resume.pdf", "application/pdf", use_container_width=True, key="dl_pdf")
-                except Exception as pdf_err:
-                    st.error(f"PDF failed: {pdf_err}")
-                    st.download_button("⬇️ Download as .txt", edited_resume.encode("utf-8"), "optimized_resume.txt", "text/plain", use_container_width=True, key="dl_txt")
+            st.divider()
 
-                st.divider()
-                st.markdown("**📊 Stats**")
-                st.metric("Words",      f"{len(edited_resume.split()):,}")
-                st.metric("Characters", f"{len(edited_resume):,}")
+            # ── Section 3: Summary / Resume Improvement Suggestion ────────────
+            st.markdown("#### 💬 Summary / Objective Suggestion")
+            summary_sugg = opt.get("summary_suggestion", "").strip()
+            if summary_sugg:
+                st.markdown(
+                    f"<div style='background:rgba(108,99,255,0.08);border-left:3px solid #6C63FF;"
+                    f"padding:0.8rem 1.2rem;border-radius:0 10px 10px 0;font-size:0.9rem;line-height:1.6;'>"
+                    f"{summary_sugg}</div>",
+                    unsafe_allow_html=True,
+                )
+            else:
+                st.info("No summary suggestion generated.")
 
-                st.divider()
-                if st.button("🔄 Re-optimize", use_container_width=True, key="reopt_btn"):
-                    st.session_state.pop("optimized_resume", None)
-                    st.session_state.pop("optimize_meta", None)
+            st.divider()
+
+            # ── Section 4: Full Optimized Resume Text ─────────────────────────
+            st.markdown("#### 📄 Full Optimized Resume Text")
+            st.markdown(
+                "<p style='color:#A0A0C0;font-size:0.85rem;'>Fully rewritten version of your resume. "
+                "Copy the text below or download it as a .txt file.</p>",
+                unsafe_allow_html=True,
+            )
+
+            full_text = opt.get("optimized_resume_text", "").strip()
+
+            # Show the resume as a read-only code block (clean and readable)
+            st.code(full_text, language=None)
+
+            # Simple download button — no editing needed
+            col_dl, col_reopt = st.columns(2)
+            with col_dl:
+                st.download_button(
+                    label="⬇️ Download as .txt",
+                    data=full_text.encode("utf-8"),
+                    file_name="optimized_resume.txt",
+                    mime="text/plain",
+                    use_container_width=True,
+                    key="dl_txt",
+                )
+            with col_reopt:
+                if st.button("🔄 Run Again", use_container_width=True, key="reopt_btn"):
+                    st.session_state.pop("optimization_result", None)
                     st.rerun()
-                if st.button("🗑️ Clear All", use_container_width=True, key="clear_btn"):
-                    for k in ["optimized_resume", "optimize_meta", "analysis_result",
-                              "resume_file_bytes", "resume_filename", "resume_text_for_chat"]:
-                        st.session_state.pop(k, None)
-                    st.rerun()
-                st.info("💡 Edit the resume, then click Download PDF.", icon="✏️")
 
     # ══════════════════════════════════════════════════════════════════════════
     # TAB 3 — CHAT WITH RESUME  (ChatGPT-style)

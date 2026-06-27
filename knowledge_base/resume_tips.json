@@ -1,0 +1,77 @@
+[
+  {
+    "id": "bullet_tips_1",
+    "category": "bullet_writing",
+    "text": "Start every resume bullet with a strong action verb. Examples: Developed, Engineered, Designed, Implemented, Optimized, Built, Automated, Deployed, Reduced, Improved, Architected, Spearheaded, Led, Collaborated, Delivered."
+  },
+  {
+    "id": "bullet_tips_2",
+    "category": "bullet_writing",
+    "text": "Good bullet formula: [Action Verb] + [What you did] + [Tool or tech used] + [Result or impact if available]. Example: 'Developed a REST API using FastAPI and PostgreSQL, reducing response time by 30%'."
+  },
+  {
+    "id": "bullet_tips_3",
+    "category": "bullet_writing",
+    "text": "Avoid vague bullets like 'Worked on machine learning project'. Instead say: 'Built and trained a Random Forest classifier on 50,000 samples, achieving 92% accuracy using scikit-learn and pandas'."
+  },
+  {
+    "id": "bullet_tips_4",
+    "category": "bullet_writing",
+    "text": "Even without real metrics, you can make bullets stronger: instead of 'Created a chatbot', say 'Built an end-to-end RAG-based chatbot using LangChain and FAISS to answer user queries on product documentation'."
+  },
+  {
+    "id": "bullet_tips_5",
+    "category": "bullet_writing",
+    "text": "Include the tech stack in bullets whenever relevant. Recruiters and ATS systems scan for specific tools. Mention Python, FastAPI, Docker, LangChain, PyTorch, scikit-learn, etc. if they were actually used."
+  },
+  {
+    "id": "ats_tips_1",
+    "category": "ats",
+    "text": "ATS (Applicant Tracking System) tip: Use keywords from the job description verbatim in your resume. If JD says 'machine learning model deployment', use that exact phrase — not 'ML model hosting'."
+  },
+  {
+    "id": "ats_tips_2",
+    "category": "ats",
+    "text": "ATS tip: Avoid tables, columns, graphics, headers/footers in your resume. Keep it as clean plain text. Section headers should be clear: EXPERIENCE, EDUCATION, SKILLS, PROJECTS."
+  },
+  {
+    "id": "ats_tips_3",
+    "category": "ats",
+    "text": "ATS tip: List your skills explicitly in a dedicated SKILLS section. Group them: Languages: Python, SQL | Frameworks: FastAPI, LangChain | Tools: Docker, Git, FAISS | Cloud: AWS, GCP."
+  },
+  {
+    "id": "ats_tips_4",
+    "category": "ats",
+    "text": "ATS tip: Use both long-form and abbreviations for technologies. Write 'Natural Language Processing (NLP)' at least once. This covers both ATS keyword variants."
+  },
+  {
+    "id": "summary_tips_1",
+    "category": "summary",
+    "text": "A good resume summary is 2-3 lines: [Who you are] + [Your main skills/tools] + [What value you bring]. Example: 'Final-year CS student with hands-on experience in Python, FastAPI, and LangChain. Built production-ready NLP pipelines and REST APIs. Seeking a Machine Learning Engineer role to apply GenAI expertise.'."
+  },
+  {
+    "id": "summary_tips_2",
+    "category": "summary",
+    "text": "Tailor your summary to each job description. If the JD focuses on backend APIs, emphasize API development in your summary. If JD focuses on LLMs, emphasize your LLM/GenAI projects."
+  },
+  {
+    "id": "project_patterns_1",
+    "category": "project_examples",
+    "text": "Strong ML project bullet pattern: 'Trained a [model type] model on [dataset size/type] using [framework], achieving [metric]. Deployed the model as a REST API using [tool]'."
+  },
+  {
+    "id": "project_patterns_2",
+    "category": "project_examples",
+    "text": "Strong backend project bullet pattern: 'Built a [what] REST API using FastAPI and PostgreSQL. Implemented JWT authentication, rate limiting, and deployed using Docker on [platform]'."
+  },
+  {
+    "id": "project_patterns_3",
+    "category": "project_examples",
+    "text": "Strong GenAI/RAG project bullet pattern: 'Developed a RAG-based Q&A system using LangChain, FAISS, and Gemini API. Indexed [N] documents and achieved accurate context retrieval for user queries'."
+  },
+  {
+    "id": "project_patterns_4",
+    "category": "project_examples",
+    "text": "Strong data analysis project bullet pattern: 'Analyzed [dataset] with pandas and matplotlib. Built interactive dashboards in Power BI/Tableau to visualize [business insight]. Reduced manual reporting time by [X]%'."
+  }
+]

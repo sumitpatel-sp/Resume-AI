@@ -1,4 +1,33 @@
-# chains/chatbot_chain.py
+"""
+chains/chatbot_chain.py — Chat with Resume Feature
+====================================================
+
+WHAT IS A "CHAIN"?
+  In LangChain, a "chain" is a pipeline:
+    PROMPT → LLM → OUTPUT PARSER
+
+  The pipe operator (|) connects the steps:
+    chain = CHAT_PROMPT | llm | StrOutputParser()
+
+  When you call chain.invoke({...}), it:
+    1. Fills in the CHAT_PROMPT with your variables
+    2. Sends the filled prompt to the LLM (AI model)
+    3. Extracts the plain text from the AI's response (StrOutputParser)
+
+WHAT THIS CHATBOT DOES:
+  The user asks a question about their resume (e.g., "What skills am I missing?").
+  We give the AI:
+    - A relevant piece of the resume (retrieved using FAISS similarity search)
+    - The conversation history (so the AI remembers what was already said)
+    - The user's current question
+  The AI answers in plain English.
+
+WHY DO WE USE FAISS HERE TOO?
+  The resume can be long. Instead of sending the entire resume with every question,
+  we build a FAISS index from the resume and only send the MOST RELEVANT chunk.
+  This saves tokens and makes answers more focused.
+"""
+
 
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
