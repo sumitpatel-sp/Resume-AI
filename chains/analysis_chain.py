@@ -11,7 +11,11 @@ Returns a dict with keys:
   strengths, weaknesses, suggestions
 """
 
+import logging
 from typing import Any, Dict
+
+logger = logging.getLogger(__name__)
+
 
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
@@ -26,7 +30,7 @@ from config import TEMPERATURE
 ANALYSIS_PROMPT_TEMPLATE = """
 You are an expert HR consultant and ATS (Applicant Tracking System) specialist with 15+ years of experience reviewing resumes.
 
-Your task is to analyze the candidate's resume against the job description and retrieved context.
+Your task is to analyze the candidate's resume against the job description and provide a thorough, honest evaluation.
 
 ## Detected Target Role:
 {target_role}
@@ -44,26 +48,29 @@ Use this guidance to make your suggestions more specific and actionable:
 ## Candidate's Resume:
 {resume_text}
 
-## Instructions:
-Perform a detailed analysis and return your evaluation in STRICT JSON format (no extra text, no markdown code blocks).
+## CRITICAL RULES — you MUST follow all of these:
+1. You MUST populate ALL 6 fields — never leave any array empty.
+2. matching_skills: List EVERY skill, technology, or keyword found in BOTH the resume and JD. Minimum 3 items.
+3. missing_skills: List skills/requirements from the JD that are absent or weak in the resume. Minimum 2 items.
+   If the resume covers everything, still list nice-to-have or advanced skills from the JD.
+4. strengths: Identify at least 3 concrete things the candidate does well for this specific role.
+   Be specific — mention actual content from the resume (projects, skills, experience).
+5. weaknesses: Identify at least 2 areas where the candidate falls short for this role.
+   Be constructive and honest — no candidate is perfect.
+6. suggestions: Give at least 3 specific, actionable improvements.
+   Reference the Resume Writing Guidance above. Be concrete ("Add quantified metrics to your ML project bullets").
+7. score: A realistic integer 0–100 reflecting the overall ATS match.
 
-Evaluate across these dimensions:
-1. **Match Score**: Overall fit percentage (0–100). Be realistic and precise.
-2. **Matching Skills**: Skills/keywords present in both resume and JD
-3. **Missing Skills**: Important JD requirements NOT found in resume
-4. **Strengths**: What the candidate does well relative to this role
-5. **Weaknesses**: Areas where the candidate falls short for this role
-6. **Suggestions**: Specific, actionable improvements the candidate should make.
-   Use the Resume Writing Guidance above to make suggestions concrete and useful.
+## Output format:
+Return ONLY valid JSON with exactly these 6 keys. No markdown fences, no explanation, no extra text.
 
-Return ONLY this JSON (no code fences, no explanation):
 {{
   "score": <integer 0-100>,
-  "matching_skills": ["skill1", "skill2", ...],
-  "missing_skills": ["skill1", "skill2", ...],
-  "strengths": ["strength1", "strength2", ...],
-  "weaknesses": ["weakness1", "weakness2", ...],
-  "suggestions": ["suggestion1", "suggestion2", ...]
+  "matching_skills": ["at least 3 specific skills or keywords"],
+  "missing_skills": ["at least 2 skills from the JD not in resume"],
+  "strengths": ["at least 3 specific strengths based on actual resume content"],
+  "weaknesses": ["at least 2 honest, constructive weaknesses"],
+  "suggestions": ["at least 3 specific, actionable improvement tips"]
 }}
 """
 
@@ -85,18 +92,50 @@ REQUIRED_KEYS = [
 ]
 
 
+# Fallback messages shown in the UI when the LLM returns an empty array
+_EMPTY_FALLBACKS = {
+    "missing_skills":  ["No specific gaps identified — review the JD manually for any niche requirements."],
+    "strengths":       ["The AI could not extract specific strengths. Try re-running the analysis."],
+    "weaknesses":      ["The AI could not identify weaknesses. Try re-running with a more detailed job description."],
+    "suggestions":     ["Re-run the analysis with a more detailed job description for actionable suggestions."],
+    "matching_skills": ["No matching skills detected — ensure the resume and JD are in the same language/format."],
+}
+
+
 def _validate_and_fix(data: Dict[str, Any]) -> Dict[str, Any]:
     """
     Post-process the dict produced by JsonOutputParser:
       - Fill in any missing required keys with safe defaults
+      - Replace empty lists with informative fallback messages
       - Clamp score to [0, 100] as an integer
+      - Log a warning when fields come back empty (helps debug LLM behavior)
     """
     for key in REQUIRED_KEYS:
         if key not in data:
             data[key] = 0 if key == "score" else []
 
+    # Replace empty list fields with helpful fallback text
+    for key, fallback in _EMPTY_FALLBACKS.items():
+        val = data.get(key, [])
+        if isinstance(val, list) and len(val) == 0:
+            logger.warning("Analysis chain: '%s' returned empty — using fallback message.", key)
+            data[key] = fallback
+
     data["score"] = max(0, min(100, int(data.get("score", 0))))
+
+    # Log the full result for server-side debugging
+    logger.info(
+        "Analysis result — score=%s | matching=%d | missing=%d | strengths=%d | weaknesses=%d | suggestions=%d",
+        data["score"],
+        len(data.get("matching_skills", [])),
+        len(data.get("missing_skills", [])),
+        len(data.get("strengths", [])),
+        len(data.get("weaknesses", [])),
+        len(data.get("suggestions", [])),
+    )
+
     return data
+
 
 
 def _parse_with_fallback(llm_message) -> Dict[str, Any]:
